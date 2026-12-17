@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-17",
+ "backend": "nebius-surrogate (interim)",
+ "wall_s": 4.42,
+ "results": {
+  "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+   "elapsed_s": 2.12,
+   "ttft_s": 1.7,
+   "completion_tokens": 300,
+   "prompt_tokens": 268,
+   "tok_s_end_to_end": 145
+  },
+  "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+   "elapsed_s": 4.42,
+   "ttft_s": 1.27,
+   "completion_tokens": 182,
+   "prompt_tokens": 241,
+   "tok_s_end_to_end": 42
+  }
+ }
+}

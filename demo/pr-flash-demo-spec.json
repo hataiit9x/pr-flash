@@ -1,0 +1,359 @@
+{
+ "footer": "PR Flash  •  Fireworks Ultra-fast Buildathon  •  github.com/hataiit9x/pr-flash",
+ "scenes": [
+  {
+   "caption": "Paste a PR link or diff. The review streams back in seconds.",
+   "duration_s": 9,
+   "lines": [
+    {
+     "color": "dim",
+     "text": "Fireworks Ultra-fast Buildathon  •  Indie track  •  solo build"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "txt",
+     "text": "The problem: a big diff means a long prompt AND a long answer."
+    },
+    {
+     "color": "txt",
+     "text": "Review becomes a batch job you wait on."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "acc",
+     "text": "PR Flash makes the wait disappear:"
+    },
+    {
+     "color": "txt",
+     "text": "  severity-tagged findings, streamed token-by-token"
+    },
+    {
+     "color": "txt",
+     "text": "  live tok/s meter, token count, elapsed, time-to-first-token"
+    },
+    {
+     "color": "txt",
+     "text": "  race mode: two models, same diff, winner badge"
+    }
+   ],
+   "title": "PR Flash — code review at inference speed"
+  },
+  {
+   "caption": "A GitHub PR URL or raw diff; this one hides a SQL injection",
+   "duration_s": 10,
+   "lines": [
+    {
+     "color": "dim",
+     "text": "diff --git a/app/users.py b/app/users.py"
+    },
+    {
+     "color": "dim",
+     "text": "@@ -10,6 +10,14 @@ def get_user(db, user_id):"
+    },
+    {
+     "color": "txt",
+     "text": "+def search_users(db, name):"
+    },
+    {
+     "color": "red",
+     "text": "+    q = f\"SELECT * FROM users WHERE name LIKE '%{name}%'\""
+    },
+    {
+     "color": "txt",
+     "text": "+    return db.execute(q).fetchall()"
+    },
+    {
+     "color": "txt",
+     "text": "+"
+    },
+    {
+     "color": "txt",
+     "text": "+def delete_user(db, user_id):"
+    },
+    {
+     "color": "yel",
+     "text": "+    db.execute(\"DELETE FROM users WHERE id = ?\", (user_id,))"
+    },
+    {
+     "color": "txt",
+     "text": "+    db.commit()"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "acc",
+     "text": "Hit Review — or toggle Race mode and run two models at once."
+    }
+   ],
+   "title": "Step 1 — Paste the diff"
+  },
+  {
+   "caption": "Both panes stream in parallel, meters running live",
+   "duration_s": 10,
+   "lines": [
+    {
+     "color": "grn",
+     "text": "POST /review  {diff, model}        (one call per race pane)"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "blu",
+     "text": "Pane A:  deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
+    },
+    {
+     "color": "blu",
+     "text": "Pane B:  Qwen/Qwen3-30B-A3B-Instruct-2507"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "txt",
+     "text": "Server relays the SSE stream token-by-token and computes"
+    },
+    {
+     "color": "txt",
+     "text": "tok/s from real stream usage — never faked, never hardcoded."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "yel",
+     "text": "Measured fresh for this video, 2026-12-17, race wall time 4.42s."
+    }
+   ],
+   "title": "Step 2 — Race mode: same diff, two models"
+  },
+  {
+   "caption": "300 tokens  •  145 tok/s end-to-end  •  finished in 2.12s",
+   "duration_s": 11,
+   "lines": [
+    {
+     "color": "red",
+     "text": "[RED] bug/security"
+    },
+    {
+     "color": "txt",
+     "text": "- app/users.py:13 — search_users builds SQL via f-string"
+    },
+    {
+     "color": "txt",
+     "text": "  interpolation of name; SQL injection."
+    },
+    {
+     "color": "grn",
+     "text": "  Fix: parameterized query with LIKE ? and bound \"%name%\"."
+    },
+    {
+     "color": "txt",
+     "text": "- app/users.py:17 — delete_user has no authorization check"
+    },
+    {
+     "color": "txt",
+     "text": "  and silently succeeds on nonexistent IDs."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "yel",
+     "text": "[YELLOW] risk: unconditional commit, admin emails unrestricted"
+    },
+    {
+     "color": "red",
+     "text": "Verdict: Block merge — SQL injection is a ship-stopper."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "acc",
+     "text": "TTFT 1.65s  •  300 completion tokens  •  145 tok/s  •  2.12s total"
+    }
+   ],
+   "title": "Pane A — DeepSeek-V4.1-Flash-1017-fast"
+  },
+  {
+   "caption": "182 tokens  •  42 tok/s end-to-end  •  finished in 4.42s",
+   "duration_s": 10,
+   "lines": [
+    {
+     "color": "red",
+     "text": "app/users.py:12  [RED] bug/security: SQL injection in"
+    },
+    {
+     "color": "txt",
+     "text": "  search_users via unsanitized user input — use"
+    },
+    {
+     "color": "grn",
+     "text": "  parameterized queries instead of string formatting"
+    },
+    {
+     "color": "txt",
+     "text": "app/users.py:15  [RED] bug/security: DELETE handling issue"
+    },
+    {
+     "color": "blu",
+     "text": "app/users.py:18  [BLUE] style: naming consistency"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "red",
+     "text": "Verdict: Critical security issues require immediate fix."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "acc",
+     "text": "TTFT 1.22s  •  182 completion tokens  •  42 tok/s  •  4.42s total"
+    }
+   ],
+   "title": "Pane B — Qwen/Qwen3-30B-A3B-Instruct-2507"
+  },
+  {
+   "caption": "Speed you can watch, not a spec-sheet number",
+   "duration_s": 9,
+   "lines": [
+    {
+     "color": "grn",
+     "text": "DeepSeek-V4.1-Flash-fast   145 tok/s    2.12s    300 tokens"
+    },
+    {
+     "color": "dim",
+     "text": "Qwen3-30B-A3B-Instruct      42 tok/s    4.42s    182 tokens"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "txt",
+     "text": "Both caught the SQL injection with file:line and a fix."
+    },
+    {
+     "color": "txt",
+     "text": "The faster pane also wrote the fuller review."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "acc",
+     "text": "That gap is the product: on Ultra-fast inference, review"
+    },
+    {
+     "color": "acc",
+     "text": "stops being a batch job and becomes interactive."
+    }
+   ],
+   "title": "Winner — DeepSeek Flash, 2.1x faster to a full review"
+  },
+  {
+   "caption": "Any OpenAI-compatible SSE endpoint; Nexus drops in by config",
+   "duration_s": 10,
+   "lines": [
+    {
+     "color": "txt",
+     "text": "Browser (single-page UI, no build step)"
+    },
+    {
+     "color": "dim",
+     "text": "  POST /review {pr_url | diff, model}   per race pane"
+    },
+    {
+     "color": "txt",
+     "text": "Server (Python stdlib only, ThreadingHTTPServer)"
+    },
+    {
+     "color": "dim",
+     "text": "  fetch PR .diff from GitHub, build severity-tagged prompt"
+    },
+    {
+     "color": "dim",
+     "text": "  relay /chat/completions SSE + live tok/s + final usage"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "grn",
+     "text": "FIREWORKS_API_KEY / FIREWORKS_BASE_URL / FIREWORKS_MODEL"
+    },
+    {
+     "color": "txt",
+     "text": "  -> Nexus Ultra-fast, zero code change"
+    },
+    {
+     "color": "yel",
+     "text": "Interim backend for build week: Nebius Token Factory."
+    }
+   ],
+   "title": "Architecture — env-only swap to Nexus"
+  },
+  {
+   "caption": "github.com/hataiit9x/pr-flash",
+   "duration_s": 8,
+   "lines": [
+    {
+     "color": "acc",
+     "text": "Paste a PR. Watch the meter. Ship with confidence."
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "blu",
+     "text": "Repo:  github.com/hataiit9x/pr-flash"
+    },
+    {
+     "color": "txt",
+     "text": "Run:   FIREWORKS_API_KEY=... python3 server.py"
+    },
+    {
+     "color": "txt",
+     "text": "       open http://127.0.0.1:8790"
+    },
+    {
+     "color": "txt",
+     "text": ""
+    },
+    {
+     "color": "dim",
+     "text": "Built solo for the Fireworks Ultra-fast Buildathon, Indie track."
+    },
+    {
+     "color": "dim",
+     "text": "All metrics in this video measured live on 2026-12-17."
+    }
+   ],
+   "title": "PR Flash — review at keystroke speed"
+  }
+ ],
+ "title": "PR Flash — realtime PR review, streamed with a live tok/s meter",
+ "window_title": "PR Flash — realtime PR review (measured live run, 2026-12-17)"
+}

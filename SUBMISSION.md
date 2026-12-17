@@ -46,6 +46,6 @@ GitHub `.diff`, 120k char cap, graceful errors for bad URLs/empty input.
 ## Remaining before submit
 
 - [ ] Redeem Nexus Pass / get Fireworks key → set `FIREWORKS_*` env, re-measure
-- [ ] Record demo video (race mode is the money shot)
+- [x] Record demo video (race mode is the money shot) — `demo/pr-flash-demo.mp4`, 85s
 - [ ] Public live link for judges (deploy or tunnel)
 - [ ] Fill HackerSquad submission form when it opens Fri 2026-12-18

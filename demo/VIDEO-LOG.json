@@ -1,0 +1,23 @@
+{
+ "artifact": "pr-flash-demo.mp4",
+ "title": "PR Flash — realtime PR review, streamed with a live tok/s meter",
+ "sha256": "3b66b63a1fb9b74abec0192ea27f8f78e444b3f573f38627fa191f70dced416b",
+ "bytes": 984861,
+ "duration_s": 85.0,
+ "resolution": "1600x900",
+ "frame_rate": "25/1",
+ "codec": "h264",
+ "pix_fmt": "yuv420p",
+ "scene_count": 8,
+ "keyframes": [
+  "scene-01.png",
+  "scene-02.png",
+  "scene-03.png",
+  "scene-04.png",
+  "scene-05.png",
+  "scene-06.png",
+  "scene-07.png",
+  "scene-08.png"
+ ],
+ "spec": "pr-flash-demo-spec.json"
+}
