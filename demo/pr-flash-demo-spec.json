@@ -355,5 +355,6 @@
   }
  ],
  "title": "PR Flash — realtime PR review, streamed with a live tok/s meter",
- "window_title": "PR Flash — realtime PR review (measured live run, 2026-12-17)"
+ "window_title": "PR Flash — realtime PR review (measured live run, 2026-12-17)",
+ "header": "PR Flash — realtime PR review (measured live run, 2026-12-17)"
 }
