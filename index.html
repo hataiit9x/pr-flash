@@ -3,34 +3,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PR Flash ⚡ realtime code review</title>
 <style>
-  body{font-family:system-ui,sans-serif;max-width:880px;margin:2rem auto;padding:0 1rem;background:#0d1117;color:#e6edf3}
-  h1{font-size:1.6rem} textarea,input{width:100%;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:.6rem;box-sizing:border-box}
-  button{background:#f0883e;border:0;border-radius:8px;padding:.6rem 1.2rem;font-weight:600;cursor:pointer}
-  #meter{font-variant-numeric:tabular-nums;color:#f0883e;font-weight:600}
-  #out{white-space:pre-wrap;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1rem;min-height:200px;margin-top:1rem}
+  :root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--txt:#e6edf3;--dim:#8b949e;--acc:#f0883e;--grn:#3fb950}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;background:var(--bg);color:var(--txt)}
+  h1{font-size:1.9rem;margin:.2rem 0} h1 .bolt{color:var(--acc)}
+  .sub{color:var(--dim);margin:.2rem 0 1.2rem}
+  textarea,input,select{width:100%;background:var(--panel);color:var(--txt);border:1px solid var(--border);border-radius:8px;padding:.6rem;font:inherit}
+  textarea{font-family:ui-monospace,monospace;font-size:.85rem}
+  .row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:end;margin:.8rem 0}
+  .row>div{flex:1;min-width:200px}
+  label{font-size:.8rem;color:var(--dim);display:block;margin-bottom:.3rem}
+  button{background:var(--acc);border:0;border-radius:8px;padding:.65rem 1.4rem;font-weight:700;cursor:pointer;color:#111}
+  button:disabled{opacity:.5;cursor:wait}
+  button.ghost{background:transparent;color:var(--txt);border:1px solid var(--border)}
+  .panes{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:1rem}
+  .panes.race{grid-template-columns:1fr 1fr}
+  @media(max-width:760px){.panes.race{grid-template-columns:1fr}}
+  .pane{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1rem;min-height:240px}
+  .pane.winner{border-color:var(--grn);box-shadow:0 0 0 1px var(--grn)}
+  .phead{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem}
+  .model{font-family:ui-monospace,monospace;font-size:.8rem;color:var(--dim);word-break:break-all}
+  .meter{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:700;white-space:nowrap}
+  .badge{display:none;background:var(--grn);color:#111;border-radius:999px;padding:.1rem .6rem;font-size:.75rem;font-weight:800}
+  .pane.winner .badge{display:inline-block}
+  .out{white-space:pre-wrap;font-size:.92rem;line-height:1.5}
+  .err{color:#f85149}
+  footer{color:var(--dim);font-size:.8rem;margin:1.5rem 0}
 </style></head><body>
-<h1>PR Flash ⚡</h1>
-<p>Paste a GitHub PR link or a raw diff. Review streams back at Ultra-fast speed.</p>
+<h1>PR Flash <span class="bolt">⚡</span></h1>
+<p class="sub">Paste a GitHub PR link or a raw diff. The review streams back token-by-token — watch the tok/s meter. Race mode runs the same diff on two models side by side.</p>
+
 <input id="pr" placeholder="https://github.com/owner/repo/pull/123">
-<p>— or —</p>
-<textarea id="diff" rows="8" placeholder="paste diff here"></textarea>
-<p><button id="go">Review ⚡</button> <span id="meter"></span></p>
-<div id="out"></div>
+<p style="color:var(--dim);text-align:center;margin:.5rem 0">— or paste a diff —</p>
+<textarea id="diff" rows="8" placeholder="diff --git a/app.py b/app.py&#10;@@ ..."></textarea>
+
+<div class="row">
+  <div><label>Model A</label><select id="modelA"></select></div>
+  <div id="modelBwrap" style="display:none"><label>Model B (race)</label><select id="modelB"></select></div>
+  <div style="flex:0"><button id="raceToggle" class="ghost" type="button">🏁 Race mode</button></div>
+  <div style="flex:0"><button id="go" type="button">Review ⚡</button></div>
+</div>
+
+<div class="panes" id="panes">
+  <section class="pane" id="paneA">
+    <div class="phead"><span class="model" id="nameA"></span><span class="badge">🏆 faster</span><span class="meter" id="meterA"></span></div>
+    <div class="out" id="outA"></div>
+  </section>
+  <section class="pane" id="paneB" style="display:none">
+    <div class="phead"><span class="model" id="nameB"></span><span class="badge">🏆 faster</span><span class="meter" id="meterB"></span></div>
+    <div class="out" id="outB"></div>
+  </section>
+</div>
+<footer id="backend"></footer>
+
 <script>
 const $=id=>document.getElementById(id);
-$("go").onclick=async()=>{
-  $("out").textContent=""; $("meter").textContent="connecting…";
-  const body=$("diff").value.trim()?{diff:$("diff").value}:{pr_url:$("pr").value.trim()};
-  const res=await fetch("/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const reader=res.body.getReader(), dec=new TextDecoder(); let buf="";
-  for(;;){const{done,value}=await reader.read(); if(done)break;
-    buf+=dec.decode(value,{stream:true});
-    for(const line of buf.split("\n")){ if(!line.startsWith("data: ")||line==="data: [DONE]")continue;
-      try{const e=JSON.parse(line.slice(6));
-        if(e.error){$("out").textContent="Error: "+e.error;continue;}
-        $("out").textContent+=e.text;
-        $("meter").textContent=`${e.tok_s} tok/s · ${e.tokens} tokens · ${(e.elapsed_ms/1000).toFixed(1)}s`;
-      }catch(_){}}
-    buf=buf.slice(buf.lastIndexOf("\n")+1);}
+let race=false, models=[];
+async function init(){
+  try{
+    const r=await fetch("/models"); const d=await r.json(); models=d.models;
+    for(const sel of [$("modelA"),$("modelB")]){
+      sel.innerHTML=models.map(m=>`<option>${m}</option>`).join("");
+    }
+    if(models[1]) $("modelB").value=models[1];
+    $("backend").textContent=`backend: ${d.backend} · models: ${models.join("  vs  ")}`;
+  }catch(e){ $("backend").textContent="could not load models: "+e; }
+}
+$("raceToggle").onclick=()=>{
+  race=!race;
+  $("panes").classList.toggle("race",race);
+  $("paneB").style.display=race?"":"none";
+  $("modelBwrap").style.display=race?"":"none";
+  $("raceToggle").textContent=race?"Single mode":"🏁 Race mode";
 };
+async function runPane(side, body, model){
+  const out=$("out"+side), meter=$("meter"+side), pane=$("pane"+side);
+  $("name"+side).textContent=model; out.textContent=""; out.classList.remove("err");
+  pane.classList.remove("winner"); meter.textContent="connecting…";
+  const t0=performance.now(); let final=null;
+  const res=await fetch("/review",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({...body,model})});
+  if(!res.ok){ const d=await res.json().catch(()=>({})); throw new Error(d.error||res.status); }
+  const reader=res.body.getReader(), dec=new TextDecoder(); let buf="";
+  for(;;){
+    const{done,value}=await reader.read(); if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    let idx;
+    while((idx=buf.indexOf("\n\n"))>=0){
+      const line=buf.slice(0,idx).trim(); buf=buf.slice(idx+2);
+      if(!line.startsWith("data:")||line==="data: [DONE]")continue;
+      let e; try{e=JSON.parse(line.slice(5));}catch(_){continue;}
+      if(e.error){ out.textContent="Error: "+e.error; out.classList.add("err"); meter.textContent=""; return null; }
+      if(e.text) out.textContent+=e.text;
+      meter.textContent=`${e.tok_s} tok/s · ${e.tokens} tok · ${(e.elapsed_ms/1000).toFixed(1)}s`;
+      if(e.done&&e.usage){
+        final={...e.usage, elapsed_ms:e.elapsed_ms, tok_s:e.tok_s};
+        meter.textContent=`${e.tok_s} tok/s · ${e.usage.completion_tokens} tok · ${(e.elapsed_ms/1000).toFixed(1)}s`+
+          (e.usage.ttft_ms!=null?` · TTFT ${e.usage.ttft_ms}ms`:"");
+      }
+    }
+  }
+  if(!final) final={elapsed_ms:performance.now()-t0};
+  return final;
+}
+$("go").onclick=async()=>{
+  const body=$("diff").value.trim()?{diff:$("diff").value}:{pr_url:$("pr").value.trim()};
+  if(!body.diff&&!body.pr_url){ alert("Paste a diff or a GitHub PR URL first."); return; }
+  $("go").disabled=true;
+  try{
+    if(race){
+      const [a,b]=await Promise.all([
+        runPane("A",body,$("modelA").value).catch(e=>{ $("outA").textContent="Error: "+e.message; return null; }),
+        runPane("B",body,$("modelB").value).catch(e=>{ $("outB").textContent="Error: "+e.message; return null; }),
+      ]);
+      if(a&&b) $(a.elapsed_ms<=b.elapsed_ms?"paneA":"paneB").classList.add("winner");
+    }else{
+      await runPane("A",body,$("modelA").value);
+    }
+  }catch(e){ $("outA").textContent="Error: "+e.message; $("outA").classList.add("err"); }
+  $("go").disabled=false;
+};
+init();
 </script></body></html>
